@@ -1,0 +1,21 @@
+.appRoot {
+  min-height: 100vh;
+  position: relative;
+}
+
+.faultyBg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Fallback so the site never feels like a blank black screen */
+.faultyBg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(80% 60% at 50% 35%, rgba(124, 255, 178, 0.08) 0%, rgba(5, 7, 13, 0.0) 55%),
+    linear-gradient(180deg, rgba(5, 7, 13, 0.35), rgba(5, 7, 13, 0.75));
+}

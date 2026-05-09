@@ -1,0 +1,98 @@
+1. The High-Level Elevator Pitch (The Summary Aim)"The primary aim of this project is to design and implement Polyglot-HyPE, a reliability-first Retrieval-Augmented Generation (RAG) architecture that transforms LLMs from probabilistic text generators into deterministic, enterprise-grade reasoning engines. By shifting semantic alignment to the offline indexing phase via multimodal Hypothetical Prompt Embeddings (HyPE), and enforcing strict output compliance through a closed-loop Verify $\rightarrow$ Regenerate engine, the system mathematically guarantees structural formatting and eliminates cross-lingual hallucinations across diverse global queries.
+
+"2. The Formal Academic Objective (For your Paper/Proposal)"The objective of this research is to resolve three critical failure points in standard RAG architectures: (1) the semantic mismatch between interrogative user queries and declarative source documents, (2) the inability of autoregressive models to strictly adhere to structural constraints (e.g., exact word counts or item arrays), and (3) the prevalence of cross-lingual 'semantic drift' when generating complex logic in low-resource languages. This project aims to build a unified framework that solves these issues through multimodal offline index generation, deterministic runtime verification, and decoupled localization.
+
+"3. The Core Technical Objectives (The "Must-Include" Concepts)To ensure no relevant concepts are missed, your project goals must explicitly list these four technical pillars:
+Objective 1: Achieve Zero-Latency Semantic Alignment (Multimodal HyPE)The Tech: Instead of standard text chunking, use Vision-Language Models (VLMs) to extract data from unstructured modalities (images/charts). Then, use a generator LLM to create Hypothetical Prompt Embeddings (HyPE) for every chunk during the offline indexing phase.The Uniqueness: This transforms vector search (via FAISS and multilingual sentence transformers) into a highly precise "question-to-question" matching task, solving the chunking trade-off without introducing the runtime latency seen in approaches like HyDE.
+Objective 2: Enforce Deterministic Constraint Compliance (The Reliability Engine)The Tech: Implement a bounded Verify $\rightarrow$ Regenerate $\rightarrow$ Stitch loop using hardcoded Python constraint checkers.The Uniqueness: Instead of relying purely on prompt engineering, the system intercepts the LLM's draft, mathematically evaluates it against user constraints (e.g., exactly 20 MCQs), and programmatically injects error feedback, trapping the LLM in a loop until strict compliance is achieved.
+Objective 3: Eliminate Cross-Lingual Semantic Drift (Decoupled Localization)The Tech: Implement a Canonical-then-Translate architecture.The Uniqueness: Force the LLM to perform all factual reasoning, context extraction, and structural verification loops strictly in a high-resource language (Canonical English). Only after the English output passes the Reliability Engine is it passed to a translation layer, preventing the model from hallucinating to maintain fluency in foreign languages.
+Objective 4: Ensure Dynamic Grounding (Asynchronous Web RAG Pipeline)The Tech: Integrate a robust, asynchronous web discovery fallback using dynamic search APIs (DuckDuckGo/Wikipedia) and strict HTML scrapers (Trafilatura).The Uniqueness: Include token-budget capping and strict "No-Info" anti-hallucination guardrails to ensure the system gracefully refuses to answer fictional queries rather than polluting the output with generated nonsense.
+
+Current Progress
+
+Overall architecture progress: about 70% toward your research vision.
+Enterprise reliability progress: about 50-60% (because strict guarantees and robustness are still inconsistent in real runs).
+
+What You Already Built
+
+HyPE-centered retrieval is real and active.
+Upload indexing creates hypothetical questions per chunk and embeds question vectors: hype_rag.py:577, hype_rag.py:704, hype_rag.py:749
+Retrieval is question-to-question with FAISS/memmap fallback: hype_rag.py:804, hype_rag.py:914
+Web path also uses transient HyPE retrieval: hype_rag.py:443, app.py:1424
+
+2. Reliability engine is implemented as a real loop.
+Constraint extraction/parsing: web_corpus.py:193
+Local constraint checker: web_corpus.py:909
+Verify and fix loop: web_corpus.py:949
+Regenerate and stitch loop: web_corpus.py:1083, web_corpus.py:1248
+
+3. Canonical-then-translate flow is implemented.
+Upload ask route canonicalizes to English then translates: app.py:571, app.py:630, app.py:684
+Web ask does canonical generation, then translation and post-checks: app.py:970, app.py:1448, app.py:1511
+
+4. Dynamic web grounding pipeline exists with async + fallbacks.
+Async discovery/fetch/chunk pipeline: web_corpus.py:2044
+Provider fallback stack (DDG, HTML scrape, Bing, Wikipedia): web_corpus.py:2420, web_corpus.py:2610
+Content extraction stack (trafilatura + bs4 + Jina fallback): web_corpus.py:2741, web_corpus.py:2706
+Anti-hallucination no-info guards: app.py:300, app.py:1547
+
+How Accurate Is the Current Implementation?
+
+Reliability logs show good but not guaranteed compliance.
+From reliability.jsonl: total 194, ok 160, fail 34.
+MCQ constraint runs: 22/29 successful.
+Exact-word constraint runs: 5/25 successful.
+Interpretation: structure compliance is decent; exact deterministic word-count guarantee is still weak.
+
+2. Web robustness still has observable failures.
+Timeout seen in smoke: _smoke_results.json
+Scrape-noise leakage in a real web answer: _web_smoke_resp.json
+Interpretation: grounding pipeline is strong in design, but noisy-page filtering and latency stability need another hardening pass.
+
+Objective-by-Objective Status Against Your 4 Pillars
+
+Objective 1, Multimodal HyPE and zero-latency semantic alignment: mostly implemented, about 75%.
+Strong: offline HyPE question generation and question-space retrieval.
+Gap: multimodal is present for image-to-text but not yet a full robust chart/table VLM extraction benchmark pipeline.
+Objective 2, deterministic verify-regenerate-stitch reliability: implemented, about 65%.
+Strong: bounded loops, diagnostics, enforcement stages are all present.
+Gap: exact word-count determinism still inconsistent, so “mathematical guarantee” is not yet true in practice.
+Objective 3, decoupled localization and anti-drift: implemented, about 70%.
+Strong: canonical English first, then translation.
+Gap: no strong automated factual drift validator post-translation (semantic equivalence checks are missing).
+Objective 4, dynamic grounding with refusal guardrails: implemented, about 65%.
+Strong: async discovery/fetch, fallbacks, budget caps, no-info path.
+Gap: source quality filtering is not strict enough yet, causing occasional navigation/boilerplate contamination.
+
+What Could Be Better (Best Upgrades)
+
+Replace “best-effort exact words” with deterministic post-processor.
+Add tokenizer-aware final word adjuster before return, not only LLM retry loops.
+
+2. Add citation-faithfulness verifier.
+Sentence-by-sentence support check against cited chunks before final output.
+
+3. Improve web extraction quality gate.
+Block navigation boilerplate patterns, add DOM-density scoring, and reject low-content pages early.
+
+4. Use stable search API in production mode.
+Keep DDG fallback, but add primary API-backed discovery for reproducible latency and recall.
+
+5. Add multilingual drift eval harness.
+Canonical answer vs translated answer consistency scoring, with regression thresholds per language.
+
+What’s Next (Recommended Execution Plan)
+
+Reliability sprint.
+Focus only on exact word-count and strict MCQ compliance until success rate is above 95% on internal test set.
+
+2. Grounding quality sprint.
+Fix scrape-noise failure class and reduce web timeout rate; re-run smoke suite on 50+ queries.
+
+3. Evaluation/report sprint.
+Create objective metrics dashboard:
+constraint compliance
+citation faithfulness
+no-info precision
+multilingual drift score
+web latency percentiles
